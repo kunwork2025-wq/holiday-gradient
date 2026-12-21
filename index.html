@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>節日漸層動畫產生器</title>
-<meta name="claude:search" content="節日漸層動畫產生器：上傳節日照片，自動抽出主色與輔助色（70/30），在固定公版的紅色區塊生成線性、放射狀或柔和流動的漸層動畫，並匯出 30 秒可無縫循環的 MP4。類似漸層背景或動態橫幅製作工具。">
+<meta name="claude:search" content="節日漸層動畫產生器：最多五色、可調比例的漸層背景工具。可由照片抽色或手動輸入 HEX、RGB，提供柔和流動、線性、放射狀、旋轉四種模式，匯出 30 秒可無縫循環的 MP4 動畫。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -13,24 +13,32 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 :root[data-theme="dark"]{--bg:#181818;--card:#242424;--tx:#eee;--mut:#9a9a9a;--bd:#3a3a3a;--ac:#ff5a5f}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.5}
-main{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+main{max-width:1200px;margin:0 auto;padding:20px 16px 40px}
 h1{font-size:1.3rem;margin:0 0 14px}
-.grid{display:grid;grid-template-columns:320px 1fr;gap:16px}
-@media(max-width:800px){.grid{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.grid{display:grid;grid-template-columns:440px 1fr;gap:16px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:16px}
 .card h2{font-size:.95rem;margin:0 0 10px}
-#drop{border:2px dashed var(--bd);border-radius:10px;padding:14px;text-align:center;color:var(--mut);cursor:pointer;font-size:.9rem}
+#drop{border:2px dashed var(--bd);border-radius:10px;padding:12px;text-align:center;color:var(--mut);cursor:pointer;font-size:.9rem}
 #drop.on{border-color:var(--ac)}
 #photo{display:none;width:100%;margin-top:10px;border-radius:8px;cursor:crosshair}
-.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+button{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
 button.sel{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac) inset}
 button.go{background:var(--ac);color:#fff;border-color:var(--ac);width:100%;font-weight:600}
 button:disabled{opacity:.5;cursor:default}
-.sw{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.88rem}
-.sw i{width:34px;height:34px;border-radius:8px;border:1px solid var(--bd);display:block}
-.sw code{color:var(--mut)}
-label{font-size:.88rem;display:block;margin-top:12px}
+.cr{border:1px solid var(--bd);border-radius:10px;padding:8px;margin-top:8px}
+.cr.cur{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.cr.off{opacity:.55}
+.l1,.l2{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.l2{margin-top:6px}
+.cr input[type=color]{width:34px;height:30px;padding:0;border:1px solid var(--bd);border-radius:6px;background:none}
+.cr input[type=text],.cr input[type=number]{font:inherit;font-size:.85rem;padding:4px 6px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx)}
+.hx{width:84px}.nn{width:56px}
+.cr input[type=range]{flex:1;min-width:120px}
+.pv{width:42px;text-align:right;font-size:.85rem}
+.sm{font-size:.8rem;color:var(--mut)}
+label.b{display:block;font-size:.88rem;margin-top:12px}
 input[type=range]{width:100%}
 .cv-wrap{overflow:hidden;border-radius:8px;border:1px solid var(--bd)}
 #cv{width:100%;height:auto;display:block}
@@ -45,30 +53,31 @@ input[type=range]{width:100%}
 <div class="grid">
 <div>
 <div class="card">
-<h2>1. 節日照片與顏色</h2>
-<div id="drop">拖曳照片到這裡，或點擊選擇</div>
+<h2>1. 照片抽色（選用）</h2>
+<div id="drop">拖曳照片到這裡，或點擊選擇。會依開啟的顏色數量自動抽色與配比</div>
 <input type="file" id="file" accept="image/*" hidden>
 <canvas id="photo"></canvas>
-<div class="row">
-<button id="pickMain" class="sel">換主色</button>
-<button id="pickAcc">換輔助色</button>
+<div class="sm" style="margin-top:6px">取色：先點下方某個顏色列，再到照片上點一下即可。</div>
 </div>
-<div id="hint" style="font-size:.8rem;color:var(--mut);margin-top:6px">選好按鈕後，在照片上點一下即可取色。</div>
-<div class="sw"><i id="sMain"></i><div>主色（約 70%）<br><code id="hMain"></code></div></div>
-<div class="sw"><i id="sAcc"></i><div>輔助色（約 30%）<br><code id="hAcc"></code></div></div>
+<div class="card">
+<h2>2. 顏色與比例（2 到 5 色，總和 100%）</h2>
+<div id="cols"></div>
 </div>
-<div class="card" style="margin-top:16px">
-<h2>2. 漸層風格</h2>
+<div class="card">
+<h2>3. 漸層風格</h2>
 <div class="row" style="margin-top:0">
-<button data-s="fluid" class="st sel">柔和流動</button>
-<button data-s="linear" class="st">線性</button>
-<button data-s="radial" class="st">放射狀</button>
+<button data-s="fluid" class="st sel">柔和流動</button><button data-s="linear" class="st">線性</button>
+<button data-s="radial" class="st">放射狀</button><button data-s="spin" class="st">旋轉</button>
 </div>
-<label>流動快慢：<b id="kv">1</b>（30 秒內循環次數）
-<input type="range" id="speed" min="1" max="4" step="1" value="1"></label>
+<div id="linOpt" class="row" style="display:none">
+<button data-d="h" class="dr sel">橫向</button><button data-d="v" class="dr">直向</button><button data-d="d" class="dr">斜向</button>
 </div>
-<div class="card" style="margin-top:16px">
-<h2>3. 匯出</h2>
+<label class="b" id="angBox" style="display:none">斜向角度：<b id="av">45</b>°<input type="range" id="ang" min="0" max="180" value="45"></label>
+<label class="b">流動快慢：<b id="kv">1</b>（30 秒內循環次數）<input type="range" id="speed" min="1" max="10" step="1" value="1"></label>
+<label class="b"><input type="checkbox" id="fl"> 比例浮動　幅度 ±<b id="fv">8</b>%<input type="range" id="amp" min="0" max="15" value="8"></label>
+</div>
+<div class="card">
+<h2>4. 匯出</h2>
 <button class="go" id="exp">匯出 30 秒 MP4</button>
 <div class="bar" id="bar"><b></b></div>
 <div id="msg"></div>
@@ -1951,98 +1960,111 @@ If you want to offset all timestamps of a track such that the first one is zero,
 if (typeof module === "object" && typeof module.exports === "object") Object.assign(module.exports, Mp4Muxer)
 </script>
 <script>
-const W=1500,H=800,RH=600,FPS=30,DUR=30,N=FPS*DUR;
-const GW=200,GH=80,GA=W/RH;
+const W=1500,H=800,RH=600,FPS=30,DUR=30,N=FPS*DUR,GW=200,GH=80,GA=W/RH,TP=Math.PI*2;
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const small=document.createElement('canvas');small.width=GW;small.height=GH;
 const sctx=small.getContext('2d'),img=sctx.createImageData(GW,GH);
 const fld=new Float32Array(GW*GH),srt=new Float32Array(GW*GH);
-let main=[30,90,168],acc=[242,177,52],style='fluid',K=1,target='main';
+const cols=[[179,32,42,40],[242,177,52,25],[30,90,168,15],[46,139,87,12],[246,231,193,8]].map(a=>({on:true,rgb:a.slice(0,3),pct:a[3]}));
+let style='fluid',dirm='h',K=1,sel=0;
+const $=id=>document.getElementById(id);
 const hex=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
-function sw(){sMain.style.background=hex(main);sAcc.style.background=hex(acc);hMain.textContent=hex(main);hAcc.textContent=hex(acc)}
-const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
-function field(th){
- const kt=K*th;
- for(let j=0;j<GH;j++){const y=(j+.5)/GH;
-  for(let i=0;i<GW;i++){const x=(i+.5)/GW*GA;let f;
-   if(style==='linear'){f=y+.07*Math.sin(2*x+kt)+.04*Math.sin(3.5*x-2*kt)}
-   else if(style==='radial'){const cx=GA/2+.7*Math.cos(kt),cy=.5+.2*Math.sin(2*kt),dx=x-cx,dy=y-cy;
-    f=-Math.hypot(dx,dy)+.06*Math.sin(3*Math.atan2(dy,dx)+2*kt)}
-   else{const wx=x+.35*Math.sin(1.7*y+kt),wy=y+.35*Math.sin(1.3*x-kt+1);
-    f=Math.sin(1.4*wx+kt)+.8*Math.sin(2.1*wy-kt)+.6*Math.sin(1.1*(wx+wy)+2*kt)}
-   fld[j*GW+i]=f}}
-}
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+const act=()=>cols.map((c,i)=>c.on?i:-1).filter(i=>i>=0);
+function rescale(idx,total){const fixed=new Set();for(;;){const free=idx.filter(i=>!fixed.has(i)),avail=total-5*fixed.size;
+ const s=free.reduce((a,i)=>a+cols[i].pct,0),np=free.map(i=>s>0?cols[i].pct/s*avail:avail/free.length);
+ const bad=free.filter((i,k)=>np[k]<5);if(!bad.length){free.forEach((i,k)=>cols[i].pct=np[k]);fixed.forEach(i=>cols[i].pct=5);return}
+ bad.forEach(i=>fixed.add(i))}}
+function setPct(i,v){const A=act();v=clamp(v,5,100-5*(A.length-1));cols[i].pct=v;rescale(A.filter(j=>j!==i),100-v)}
+// UI
+const rows=[];
+cols.forEach((c,i)=>{const d=document.createElement('div');d.className='cr';
+ d.innerHTML='<div class="l1"><input type="checkbox" class="on" checked><b>色票 '+(i+1)+'</b><input type="color" class="cc"><input type="text" class="hx" maxlength="7">'+
+ '<span class="sm">R</span><input type="number" class="nn r" min="0" max="255"><span class="sm">G</span><input type="number" class="nn g" min="0" max="255"><span class="sm">B</span><input type="number" class="nn b" min="0" max="255"></div>'+
+ '<div class="l2"><input type="range" class="pr" min="5" max="100" step="0.5"><span class="pv"></span></div>';
+ $('cols').appendChild(d);const q=s=>d.querySelector(s);
+ const o={d,on:q('.on'),cc:q('.cc'),hx:q('.hx'),r:q('.r'),g:q('.g'),b:q('.b'),pr:q('.pr'),pv:q('.pv')};rows.push(o);
+ d.onclick=e=>{if(e.target===o.on)return;sel=i;sync()};
+ o.on.onchange=()=>{const A=act();if(!o.on.checked&&A.length<=2){o.on.checked=true;return}
+  if(o.on.checked){c.on=true;c.pct=10;setPct(i,10)}else{c.on=false;rescale(act(),100)}sync()};
+ o.cc.oninput=()=>{c.rgb=[1,3,5].map(k=>parseInt(o.cc.value.substr(k,2),16));sync()};
+ o.hx.oninput=()=>{const m=/^#?([0-9a-f]{6})$/i.exec(o.hx.value.trim());if(m){c.rgb=[0,2,4].map(k=>parseInt(m[1].substr(k,2),16));sync()}};
+ ['r','g','b'].forEach((k,j)=>o[k].oninput=()=>{if(o[k].value==='')return;c.rgb[j]=clamp(Math.round(+o[k].value),0,255);sync()});
+ o.pr.oninput=()=>{setPct(i,+o.pr.value);sync()};
+});
+function sync(){const A=act(),mx=100-5*(A.length-1),ae=document.activeElement;
+ cols.forEach((c,i)=>{const o=rows[i];o.d.classList.toggle('off',!c.on);o.d.classList.toggle('cur',i===sel);
+  o.on.checked=c.on;o.cc.value=hex(c.rgb);if(ae!==o.hx)o.hx.value=hex(c.rgb).toUpperCase();
+  ['r','g','b'].forEach((k,j)=>{if(ae!==o[k])o[k].value=Math.round(c.rgb[j])});
+  o.pr.disabled=!c.on;o.pr.max=mx;o.pr.value=c.pct;o.pv.textContent=c.on?Math.round(c.pct)+'%':'—'})}
+sync();
+document.querySelectorAll('.st').forEach(b=>b.onclick=()=>{document.querySelectorAll('.st').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');style=b.dataset.s;
+ $('linOpt').style.display=style==='linear'?'flex':'none';$('angBox').style.display=style==='linear'&&dirm==='d'?'block':'none'});
+document.querySelectorAll('.dr').forEach(b=>b.onclick=()=>{document.querySelectorAll('.dr').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');dirm=b.dataset.d;$('angBox').style.display=dirm==='d'?'block':'none'});
+$('ang').oninput=()=>$('av').textContent=$('ang').value;
+$('speed').oninput=()=>{K=+$('speed').value;$('kv').textContent=K};
+$('amp').oninput=()=>$('fv').textContent=$('amp').value;
+// field
+function field(kt){const a0=dirm==='h'?Math.PI/2:dirm==='v'?0:$('ang').value*Math.PI/180,ca=Math.cos(a0),sa=Math.sin(a0);
+ for(let j=0;j<GH;j++){const y=(j+.5)/GH;for(let i=0;i<GW;i++){const x=(i+.5)/GW*GA;let f;
+  if(style==='linear'){f=x*ca+y*sa+.05*Math.sin(2*(-x*sa+y*ca)+kt)}
+  else if(style==='radial'){const dx=x-GA/2-.3*Math.cos(kt),dy=y-.5-.15*Math.sin(2*kt);f=Math.hypot(dx,dy)+.05*Math.sin(3*Math.atan2(dy,dx)+2*kt)}
+  else if(style==='spin'){const dx=x-GA/2,dy=y-.5;f=(((Math.atan2(dy,dx)-kt+Math.hypot(dx,dy))%TP)+TP)%TP}
+  else{const wx=x+.35*Math.sin(1.7*y+kt),wy=y+.35*Math.sin(1.3*x-kt+1);f=Math.sin(1.4*wx+kt)+.8*Math.sin(2.1*wy-kt)+.6*Math.sin(1.1*(wx+wy)+2*kt)}
+  fld[j*GW+i]=f}}}
+function rank(v){let lo=0,hi=srt.length;while(lo<hi){const m=(lo+hi)>>1;if(srt[m]<v)lo=m+1;else hi=m}return lo}
 function render(t){
- field(2*Math.PI*t/DUR);
- srt.set(fld);srt.sort();
- const p=style==='linear'?.55+.15*Math.sin(2*Math.PI*t/DUR*K):.7;
- const n=fld.length,thr=srt[Math.min(n-1,Math.floor(n*p))],rg=(srt[n-1]-srt[0])||1,d=img.data;
- for(let k=0;k<n;k++){const m=ss(-.12,.12,(fld[k]-thr)/rg),o=k*4;
-  d[o]=main[0]+(acc[0]-main[0])*m;d[o+1]=main[1]+(acc[1]-main[1])*m;d[o+2]=main[2]+(acc[2]-main[2])*m;d[o+3]=255}
- sctx.putImageData(img,0,0);
- ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
- ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
- ctx.save();ctx.beginPath();ctx.rect(0,0,W,RH);ctx.clip();
- ctx.drawImage(small,0,0,W,RH);ctx.restore();
-}
+ const kt=K*TP*t/DUR,A=act(),n=A.length,fl=$('fl').checked,amp=+$('amp').value;
+ let p=A.map((i,k)=>Math.max(1,cols[i].pct+(fl?amp*Math.sin(kt+k*TP/n):0)));const ps=p.reduce((a,b)=>a+b,0);p=p.map(v=>v/ps);
+ const b=[],w=[];let c=0;for(let k=0;k<n-1;k++){c+=p[k];b.push(c);w.push(Math.min(.08,.5*Math.min(p[k],p[k+1])))}
+ const C=A.map(i=>cols[i].rgb),w0=Math.min(.06,.5*Math.min(p[0],p[n-1]));
+ field(kt);srt.set(fld);srt.sort();const len=fld.length,d=img.data;
+ for(let k=0;k<len;k++){const u=rank(fld[k])/len;let r=C[0][0],g=C[0][1],bl=C[0][2];
+  for(let q=0;q<n-1;q++){const m=ss(b[q]-w[q],b[q]+w[q],u),a=C[q],z=C[q+1];r+=(z[0]-a[0])*m;g+=(z[1]-a[1])*m;bl+=(z[2]-a[2])*m}
+  if(style==='spin'){const dd=u<.5?u:u-1;if(Math.abs(dd)<w0){const m=ss(-w0,w0,dd),a=C[n-1],z=C[0];r=a[0]+(z[0]-a[0])*m;g=a[1]+(z[1]-a[1])*m;bl=a[2]+(z[2]-a[2])*m}}
+  const o=k*4;d[o]=r;d[o+1]=g;d[o+2]=bl;d[o+3]=255}
+ sctx.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.save();ctx.beginPath();ctx.rect(0,0,W,RH);ctx.clip();ctx.drawImage(small,0,0,W,RH);ctx.restore()}
 let exporting=false;
 function loop(){if(!exporting)render((performance.now()/1000)%DUR);requestAnimationFrame(loop)}
-sw();loop();
+loop();
 // photo
-const ph=document.getElementById('photo'),pctx=ph.getContext('2d',{willReadFrequently:true});
-function load(f){if(!f)return;const im=new Image();im.onload=()=>{
- const s=Math.min(1,640/im.width);ph.width=Math.round(im.width*s);ph.height=Math.round(im.height*s);
- pctx.drawImage(im,0,0,ph.width,ph.height);ph.style.display='block';extract();URL.revokeObjectURL(im.src)};
- im.src=URL.createObjectURL(f)}
-drop.onclick=()=>file.click();file.onchange=()=>load(file.files[0]);
-drop.ondragover=e=>{e.preventDefault();drop.classList.add('on')};
-drop.ondragleave=()=>drop.classList.remove('on');
-drop.ondrop=e=>{e.preventDefault();drop.classList.remove('on');load(e.dataTransfer.files[0])};
-function extract(){
- const t=document.createElement('canvas'),s=Math.min(1,56/Math.max(ph.width,ph.height));
- t.width=Math.max(1,Math.round(ph.width*s));t.height=Math.max(1,Math.round(ph.height*s));
- t.getContext('2d').drawImage(ph,0,0,t.width,t.height);
+const ph=$('photo'),pctx=ph.getContext('2d',{willReadFrequently:true});
+function load(f){if(!f)return;const im=new Image();im.onload=()=>{const s=Math.min(1,640/im.width);ph.width=Math.round(im.width*s);ph.height=Math.round(im.height*s);
+ pctx.drawImage(im,0,0,ph.width,ph.height);ph.style.display='block';extract();URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)}
+$('drop').onclick=()=>$('file').click();$('file').onchange=()=>load($('file').files[0]);
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('on')};$('drop').ondragleave=()=>$('drop').classList.remove('on');
+$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('on');load(e.dataTransfer.files[0])};
+function extract(){const A=act(),k=A.length,t=document.createElement('canvas'),s=Math.min(1,56/Math.max(ph.width,ph.height));
+ t.width=Math.max(1,Math.round(ph.width*s));t.height=Math.max(1,Math.round(ph.height*s));t.getContext('2d').drawImage(ph,0,0,t.width,t.height);
  const d=t.getContext('2d').getImageData(0,0,t.width,t.height).data;let all=[],good=[];
- for(let i=0;i<d.length;i+=4){const p=[d[i],d[i+1],d[i+2]],mx=Math.max(...p),mn=Math.min(...p);all.push(p);
-  if(mx>50&&mx<250&&(mx-mn)/mx>.2)good.push(p)}
- const px=good.length>30?good:all,k=5;
- let cs=[];for(let i=0;i<k;i++)cs.push(px[Math.floor((i+.5)*px.length/k)].slice());
- let cnt=[];
- for(let it=0;it<12;it++){const sm=cs.map(()=>[0,0,0,0]);
-  for(const p of px){let b=0,bd=1e9;cs.forEach((c,i)=>{const e=(c[0]-p[0])**2+(c[1]-p[1])**2+(c[2]-p[2])**2;if(e<bd){bd=e;b=i}});
-   const a=sm[b];a[0]+=p[0];a[1]+=p[1];a[2]+=p[2];a[3]++}
+ for(let i=0;i<d.length;i+=4){const p=[d[i],d[i+1],d[i+2]],mx=Math.max(...p),mn=Math.min(...p);all.push(p);if(mx>40&&(mx-mn)/mx>.15)good.push(p)}
+ const px=good.length>40?good:all,dist=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+ let cs=[px[Math.floor(px.length/2)].slice()];
+ while(cs.length<k){let bp=px[0],bd=-1;for(const p of px){const m=Math.min(...cs.map(c=>dist(c,p)));if(m>bd){bd=m;bp=p}}cs.push(bp.slice())}
+ let cnt=[];for(let it=0;it<12;it++){const sm=cs.map(()=>[0,0,0,0]);
+  for(const p of px){let bi=0,bd=1e12;cs.forEach((c,i)=>{const e=dist(c,p);if(e<bd){bd=e;bi=i}});const a=sm[bi];a[0]+=p[0];a[1]+=p[1];a[2]+=p[2];a[3]++}
   cs=cs.map((c,i)=>sm[i][3]?[sm[i][0]/sm[i][3],sm[i][1]/sm[i][3],sm[i][2]/sm[i][3]]:c);cnt=sm.map(a=>a[3])}
- const idx=cs.map((_,i)=>i).sort((a,b)=>cnt[b]-cnt[a]);
- main=cs[idx[0]];let best=-1,bs=-1;
- for(const i of idx.slice(1)){if(!cnt[i])continue;const dist=Math.hypot(cs[i][0]-main[0],cs[i][1]-main[1],cs[i][2]-main[2]);
-  const sc=dist*Math.sqrt(cnt[i]);if(sc>bs){bs=sc;best=i}}
- acc=best>=0?cs[best]:main.map(v=>255-v);sw()}
+ const order=cs.map((_,i)=>i).sort((a,b)=>cnt[b]-cnt[a]),tot=cnt.reduce((a,b)=>a+b,0)||1;
+ A.forEach((ci,j)=>{cols[ci].rgb=cs[order[j]].slice();cols[ci].pct=Math.max(5,cnt[order[j]]/tot*100)});rescale(A,100);sync()}
 ph.onclick=e=>{const r=ph.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*ph.width/r.width),y=Math.floor((e.clientY-r.top)*ph.height/r.height);
- const d=pctx.getImageData(Math.max(0,x-1),Math.max(0,y-1),3,3).data;let c=[0,0,0];
- for(let i=0;i<d.length;i+=4){c[0]+=d[i];c[1]+=d[i+1];c[2]+=d[i+2]}
- c=c.map(v=>v/9);if(target==='main')main=c;else acc=c;sw()};
-pickMain.onclick=()=>{target='main';pickMain.classList.add('sel');pickAcc.classList.remove('sel')};
-pickAcc.onclick=()=>{target='acc';pickAcc.classList.add('sel');pickMain.classList.remove('sel')};
-document.querySelectorAll('.st').forEach(b=>b.onclick=()=>{document.querySelectorAll('.st').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');style=b.dataset.s});
-speed.oninput=()=>{K=+speed.value;kv.textContent=K};
+ const d=pctx.getImageData(Math.max(0,x-1),Math.max(0,y-1),3,3).data;let c=[0,0,0];for(let i=0;i<d.length;i+=4){c[0]+=d[i];c[1]+=d[i+1];c[2]+=d[i+2]}
+ cols[sel].rgb=c.map(v=>Math.round(v/9));sync()};
 // export
-exp.onclick=async()=>{
- const msgEl=msg,bar=document.getElementById('bar'),fill=bar.firstElementChild;
+$('exp').onclick=async()=>{
+ const msgEl=$('msg'),bar=$('bar'),fill=bar.firstElementChild,exp=$('exp');
  if(!window.VideoEncoder||!window.Mp4Muxer){msgEl.textContent='此瀏覽器不支援 MP4 匯出，請改用最新版 Chrome 或 Edge。';return}
  const cfg={codec:'avc1.640028',width:W,height:H,bitrate:16e6,framerate:FPS};
  try{const s=await VideoEncoder.isConfigSupported(cfg);if(!s.supported)throw 0}catch(e){msgEl.textContent='此瀏覽器不支援 H.264 編碼，請改用最新版 Chrome 或 Edge。';return}
  exporting=true;exp.disabled=true;bar.style.display='block';
  try{
   const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H},fastStart:'in-memory'});
-  const enc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>{throw e}});
-  enc.configure(cfg);
-  for(let i=0;i<N;i++){
-   render(i/FPS);
-   const fr=new VideoFrame(cv,{timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)});
-   enc.encode(fr,{keyFrame:i%FPS===0});fr.close();
+  const enc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>{throw e}});enc.configure(cfg);
+  for(let i=0;i<N;i++){render(i/FPS);
+   const fr=new VideoFrame(cv,{timestamp:Math.round(i*1e6/FPS),duration:Math.round(1e6/FPS)});enc.encode(fr,{keyFrame:i%FPS===0});fr.close();
    while(enc.encodeQueueSize>8)await new Promise(r=>setTimeout(r,5));
-   if(i%10===0){fill.style.width=(i/N*100)+'%';msgEl.textContent='編碼中 '+i+' / '+N+' 幀';await new Promise(r=>setTimeout(r,0))}
-  }
+   if(i%10===0){fill.style.width=(i/N*100)+'%';msgEl.textContent='編碼中 '+i+' / '+N+' 幀';await new Promise(r=>setTimeout(r,0))}}
   await enc.flush();muxer.finalize();
   fill.style.width='100%';msgEl.textContent='編碼完成，請在跳出的視窗確認儲存。';
   const url=URL.createObjectURL(new Blob([muxer.target.buffer],{type:'video/mp4'}));
